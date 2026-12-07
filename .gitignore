@@ -2,3 +2,4 @@
 data/*.npy
 data/full_dataset/
 *.npy
+README_ai.md

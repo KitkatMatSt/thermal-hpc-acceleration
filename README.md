@@ -45,12 +45,12 @@ This project models an experimental building heating strategy (wall heating) acr
 ## Implementation & Profiling Notes
 
 ### 1. Dynamic Task Dispatch
-Different floorplans require vastly different iteration counts to converge, causing core idling under static batch allocation. Switching to a dynamic worker pool (`multiprocessing.Pool(chunksize=1)`) reduced execution time by 32.7% compared to static scheduling on 16 cores.
+Different floorplans require different iteration counts to converge, causing core idling under static batch allocation. Switching to a dynamic worker pool (`multiprocessing.Pool(chunksize=1)`) reduced execution time by 32.7% compared to static scheduling on 16 cores.
 
 ### 2. Cache-Friendly JIT Loops (`@njit`)
 Replaced high-level NumPy slicing with explicit nested loops ordered in **row-major layout** (outer loop `i` over rows, inner loop `j` over columns). Aligning memory access with C-contiguous storage minimized L1/L2 cache misses and achieved a 3.48x speedup over the CPU baseline.
 
-### 3. Profiling-Guided Kernel Fusion & Pipelining
+### 3. GPU Kernel Fusion & Convergence Pipelining
 Using `line_profiler` on CPU and `NVIDIA Nsys` on GPU showed that the initial CuPy version triggered 2,177 `cuLaunchKernel` calls and spent 88.7% of CUDA API time in `cudaMalloc` due to evaluating convergence (`delta < atol`) on every iteration:
 1. Combined the 4-point stencil update and boundary mask application into a single GPU kernel via `@cp.fuse()`.
 2. Evaluated convergence on the host once every 10 iterations, reducing kernel launch calls from 2,177 to 35 (a 98.4% reduction).
